@@ -1,0 +1,88 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chip-externality-tool"
+version = "2.2.0"
+description = "Measure environmental and economic externalities of compute hardware choices. Built for AI sustainability and hardware procurement teams."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Asad Khan"}
+]
+keywords = [
+    "ai-sustainability", "green-computing", "carbon-footprint",
+    "externalities", "llm-training", "gpu", "energy-efficiency",
+    "hardware-procurement", "tco", "sustainability",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "License :: OSI Approved :: Apache Software License",
+]
+
+# Core dependencies (minimal)
+dependencies = [
+    "requests>=2.31",      # Live carbon intensity APIs
+    "loguru>=0.7",         # Structured logging
+    "pandera[pandas]>=0.18",  # Schema validation
+    "pandas>=2.0",         # DataFrame operations
+    "numpy>=1.26",         # Numerical operations
+    "python-dotenv>=1.0",  # Environment variable management
+]
+
+[project.optional-dependencies]
+# OpenLineage integration (enterprise lineage tracking)
+lineage = ["openlineage-python>=1.15"]
+
+# Development tools
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.4",
+    "mypy>=1.8",
+]
+
+[project.urls]
+Homepage = "https://github.com/Chrematist/enoughness-calculator"
+Documentation = "https://github.com/Chrematist/enoughness-calculator#readme"
+Repository = "https://github.com/Chrematist/enoughness-calculator"
+Issues = "https://github.com/Chrematist/enoughness-calculator/issues"
+
+[project.scripts]
+chip-externality = "externality_tool.cli:main"
+
+# Tooling
+
+[tool.setuptools.packages.find]
+include = ["externality_tool*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts   = "-v --tb=short"
+
+[tool.coverage.run]
+source = ["externality_tool"]
+omit   = ["tests/*", "examples/*", "flows/*"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+ignore_missing_imports = true
