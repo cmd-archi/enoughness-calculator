@@ -14,7 +14,7 @@ compute hardware decisions — with AI sustainability as the central theme.
 
 ```bash
 # Clone the repo
-git clone https://github.com/Chrematist/enoughness-calculator.git
+git clone https://github.com/ak-gb/enoughness-calculator.git
 cd enoughness-calculator
 
 # Create a virtual environment

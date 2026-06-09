@@ -53,10 +53,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Chrematist/enoughness-calculator"
-Documentation = "https://github.com/Chrematist/enoughness-calculator#readme"
-Repository = "https://github.com/Chrematist/enoughness-calculator"
-Issues = "https://github.com/Chrematist/enoughness-calculator/issues"
+Homepage = "https://github.com/ak-gb/enoughness-calculator"
+Documentation = "https://github.com/ak-gb/enoughness-calculator#readme"
+Repository = "https://github.com/ak-gb/enoughness-calculator"
+Issues = "https://github.com/ak-gb/enoughness-calculator/issues"
 
 [project.scripts]
 chip-externality = "externality_tool.cli:main"
