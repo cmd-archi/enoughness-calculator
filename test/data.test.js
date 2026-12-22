@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compare } from "../engine.js";
+import { inWords, units } from "../compare.js";
+import { pads } from "../tree.js";
 import { CONTRACTS, identify, merge, parseCsv, readFile, template, toGreenAlgorithms, validate } from "../data.js";
 
 const text = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
@@ -22,17 +24,22 @@ test("the built-in data passes the same checks as uploads, and every row has a s
 test("a chip has the same power and memory on every benchmark", () => {
   for (const c of chips) {
     const spec = chips.find((s) => s.model === c.model && s.benchmark === SPEC);
-    for (const k of ["max_w", "idle_w", "memory_gb", "embodied_kg"]) assert.equal(c[k], spec[k], `${c.model} ${k}`);
+    for (const k of ["max_w", "idle_w", "low_idle_w", "memory_gb", "embodied_kg"]) assert.equal(c[k], spec[k], `${c.model} ${k}`);
   }
 });
 
-test("the figures quoted in the README and the blog note still hold", () => {
+test("the figures quoted in the README and the blog still hold", () => {
   const service = compare({ model: "H100 SXM5", benchmark: "Llama 2 70B tokens/s (MLPerf Server)", count: 8, average: 0.3, peak: 0.6, hours: 8760, memoryGb: 160, intensity: 217 }, chips);
   assert.deepEqual([service.best.n, service.best.model, service.fewer.n], [2, "B200", 5]);
-  near(1 - service.best.kg / service.current.kg, 0.59, 0.01);
+  near(1 - service.best.kg / service.current.kg, 0.57, 0.01);
   near(1 - service.fewer.kg / service.current.kg, 0.15, 0.01);
   const post = compare({ model: "H100 SXM5", benchmark: SPEC, count: 1, average: 300 / 989, peak: 300 / 989, hours: 8760, memoryGb: 0, intensity: 217 }, chips);
   assert.equal(post.best.model, "H100 PCIe");
+  near(post.current.kg, 881, 1);
+  near(post.best.kg, 537, 1);
+  const day = compare({ ...post.job, average: 0.85, peak: 0.85, hours: 24 }, chips).current;
+  near(day.kwh, 22.96, 0.01);
+  near(day.kg, 4.98, 0.01);
   near(post.current.score, 0.61, 0.005);
   near(post.options.find((o) => o.model === "L4").score, 0.97, 0.005);
 });
@@ -92,4 +99,24 @@ test("Green Algorithms round trip", () => {
   const { from, job } = readFile(theirs, chips, 0.2);
   assert.equal(from, "Green Algorithms");
   assert.deepEqual(job, { model: "H100 SXM5", count: 8, average: 0.3, hours: 100.5, intensity: 217, pue: 1.56 });
+});
+
+test("the picture matches the numbers: pads add up to the energy, on one scale", () => {
+  const r = compare({ model: "H100 SXM5", benchmark: "Llama 2 70B tokens/s (MLPerf Server)", count: 8, average: 0.3, peak: 0.6, hours: 8760, memoryGb: 160, intensity: 217 }, chips);
+  for (const setups of [[r.current, r.best], [r.current], [r.best, r.options.at(-1)]]) {
+    const { unit, counts } = pads(setups);
+    setups.forEach((o, i) => {
+      near(counts[i].total * unit, o.kwh, unit / 2 + 1e-6);
+      near(counts[i].waiting * unit, o.waitingKwh, unit / 2 + 1e-6);
+      assert.ok(counts[i].total <= 60);
+    });
+  }
+  assert.equal(pads([{ kwh: 1e-6, waitingKwh: 0 }, { kwh: 1, waitingKwh: 0 }]).counts[0].total, 1, "never drawn as nothing");
+});
+
+test("the comparison uses units that fit the benchmark", () => {
+  near(units("Llama tokens/s (MLPerf Server)").energy(700, 3821), 50.89, 0.01);   // Wh per million tokens
+  near(units(SPEC).energy(700, 989), 0.708, 0.001);                                // pJ per operation
+  assert.equal(units("my own score").rate, "units/s");
+  assert.equal(inWords([{ demand: 1, least: 0 }, { demand: 2, least: 1 }], [{ model: "A" }, { model: "B" }], "x/s"), "Least power: A up to 1 x/s, then B from 1.");
 });

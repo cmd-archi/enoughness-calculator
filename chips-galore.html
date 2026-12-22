@@ -8,19 +8,17 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header><a class="brand" href="./">Enough?</a><nav><a href="./">Open the tool</a> <a href="https://github.com/cmd-archi/enoughness-calculator">Code</a></nav></header>
+  <div class="hero slim"><header><a class="brand" href="./">Enough?</a><nav><a href="./">Open the tool</a> <a href="https://github.com/cmd-archi/enoughness-calculator">Code</a></nav></header></div>
   <main><article>
 <h1>Enough?</h1>
 <p><em>Ecological thoughtfulness for the computational efficiency frontier</em></p>
-<aside class="note"><p><strong>Update, December 2026.</strong> This is the original post. Only its links have changed. The tool has since been rebuilt, so the tabs, code samples and some figures described below no longer match it.</p>
-<p>The biggest change is idle power. The post assumes chips idle at 30% of maximum. The tool now uses <a href="https://arxiv.org/abs/2605.23918">published measurements</a> where they exist (about 122 W for an H100 SXM5 with a model loaded, against 210 W assumed here) and 20% elsewhere. In the 300 TFLOPS example, one H100 PCIe now narrowly beats three L4s, and the H100 SXM5 scores 0.61 instead of 0.53. The tool can also compare chips by real MLPerf throughput instead of spec-sheet peaks. <a href="./">Try the current version</a>.</p></aside>
 <blockquote><em>“Any intelligent fool can make things bigger and more complex. It takes a touch of genius — and a lot of courage — to move in the opposite direction.”</em><br>— E.F. Schumacher</blockquote>
-<p>Having a keen interest in modelling the economy with laws of nature, I’ve been fascinated with how powerful institutions fool the public into thinking they have the interests of Earth(lings) at heart. Motivated by a seminar I attended a several months ago, I figured I’d try adding a pinch of insight into the thermodynamic debt pot accumulating from every procurement decision as we ride the AI wave.</p>
+<p>Having a keen interest in modelling the economy with laws of nature, I’ve been fascinated with how powerful institutions fool the public into thinking they have the interests of Earth(lings) at heart. Motivated by a seminar I attended several months ago, I figured I’d try adding a pinch of insight into the thermodynamic debt pot accumulating from every procurement decision as we ride the AI wave.</p>
 <p>Every data centre built this decade is making a bet. The bet is that the fastest chip is also the right chip. That assumption is almost always wrong, and in this post I share a small proof of concept (PoC) that tries to put a measurable cost on such wrongness. It’s an open-source tool, and you can play with it as you read.</p>
 <ul>
   <li><strong>Try it as you read:</strong> <a href="https://github.com/cmd-archi/enoughness-calculator">github.com/cmd-archi/enoughness-calculator</a></li>
 </ul>
-<p>The AI infrastructure boom has made this bet at industrial scale. In the US alone, data centres used about 4.4% of all electricity in 2023, and could use 7–12% by 2028 (Shehabi et al., 2024). GPU clusters are the obvious culprit, but less obvious is the quieter arms race in CPU procurement, where the floor-level assumption is that more cores and higher clock speeds are unambiguously good. However, many heterodox thinkers have reminded us that real wealth is a thermodynamic throughput, and correction comes quick through energy bills, carbon liabilities and hardware refresh cycles, which are costs not “capability”.</p>
+<p>The AI infrastructure boom has made this bet at industrial scale. In the US alone, data centres used about 4.7% of all electricity in 2024, and could use 9.5–15.3% by 2030 (Smith et al., 2026). GPU clusters are the obvious culprit, but less obvious is the quieter arms race in CPU procurement, where the floor-level assumption is that more cores and higher clock speeds are unambiguously good. However, many heterodox thinkers have reminded us that real wealth is a thermodynamic throughput, and correction comes quick through energy bills, carbon liabilities and hardware refresh cycles, which are costs not “capability”.</p>
 <h2>Let’s Ask the Wrong Question</h2>
 <blockquote><em>“Tej, how fast do we gotta go to clear ’em?”</em><br>— Dominic Toretto, F9: The Fast Saga (2021)</blockquote>
 <p>Every major compute benchmark seems to ask the same question in different fonts: how fast do our chips gotta go? The denominator, energy, appears only as a footnote. Thermal design power (TDP), roughly the most power a chip is designed to draw, is listed on the spec sheet but rarely in the procurement decision.</p>
@@ -35,28 +33,23 @@
 <p>The enoughness score is calculated as:</p>
 <p>Enoughness = lowest impact that still does the job ÷ impact of your choice</p>
 <p>Impact here means the emissions for each unit of work done. So a score of 1 means nothing on the list does the job with less impact, and 0.5 means your choice has twice the impact of the best option. A setup that can’t do the job scores 0, because it’s never “enough”, however efficient it looks.</p>
-<p>To get there, the tool works out the fewest chips of each type that hit your target, then estimates power at the load the job actually needs: idle power + (max power − idle power) × utilisation. That’s where overshoot gets punished, by physics rather than a number I made up. An oversized chip spends its day partly idle and still draws power, so the same work costs more. Spec sheets rarely give idle power, so unless you supply a measured figure the tool assumes 30% of maximum, and it tells you when it has.</p>
-<p>My first attempt used an overshoot penalty I’d picked myself, and once I pulled it apart it boiled down to “fewest watts wins”. Worse, a chip that missed the target could outscore one that met it. So I binned it, and the old version stays frozen in the code in case anyone wants to check my working.</p>
-<p>The score doesn’t suggest buying slower hardware, it signals “buy enough hardware”. Plot chips by performance against power and you get a frontier that represents the set of chips where no improvement on one axis comes without a cost on the other. In the tool’s ‘Enough?’ tab, asking for 300 TFLOPS of peak throughput for a year picks out three small L4s (363 TFLOPS between them, 216W flat out), with the 350W H100 PCIe a close second at 0.94. The 700W H100 SXM5, with more than three times the speed you asked for (989 TFLOPS), scores 0.53, which means nearly twice the emissions for the same work. It isn’t a slam dunk though. Assume chips idle at 10% rather than 30%, or that three chips don’t scale perfectly, and the H100 PCIe takes first place, which is why the tool tells you whether its answer survives other assumptions. Those are vendors’ spec-sheet peaks rather than real-world benchmarks, which is exactly the kind of data I’d love readers with better numbers to replace.</p>
+<p>To get there, the tool works out the fewest chips of each type that hit your target, then estimates power at the load the job actually needs: idle power + (max power − idle power) × utilisation. That’s where overshoot gets punished, by physics rather than a number I made up. An oversized chip spends its day partly idle and still draws power, so the same work costs more. Spec sheets rarely give idle power, so the tool uses published measurements where they exist (Vadari, 2026) and otherwise assumes 20% of maximum, and it tells you which.</p>
+<p>My first attempt used an overshoot penalty I’d picked myself, and once I pulled it apart it boiled down to “fewest watts wins”. Worse, a chip that missed the target could outscore one that met it. So I binned it.</p>
+<p>The score doesn’t suggest buying slower hardware, it signals “buy enough hardware”. Plot chips by performance against power and you get a frontier that represents the set of chips where no improvement on one axis comes without a cost on the other. In the tool, asking for 300 TFLOPS of peak throughput for a year picks out one 350W H100 PCIe, with three small L4s (363 TFLOPS between them, 216W flat out) a very close second at 0.97. The 700W H100 SXM5, with more than three times the speed you asked for (989 TFLOPS), scores 0.61, which means about 1.6 times the emissions for the same work. It isn’t a slam dunk though. Assume chips without a measurement idle at 35% rather than 20%, or that the H100 PCIe runs 20% slower than its spec sheet, and the L4s take first place, which is why the tool tells you whether its answer survives other assumptions. Those are vendors’ spec-sheet peaks rather than real-world benchmarks, which is exactly the kind of data I’d love readers with better numbers to replace.</p>
 <p>And most hardware isn’t running flat out anyway as servers have long been observed to spend most of their time at around 10–50% of capacity (Barroso &amp; Hölzle, 2007). For workloads with a known throughput ceiling, everything above that ceiling is thermodynamic waste converting your electricity budget into heat, which a cooling system then has to remove. That’s also why enoughness matters most when a job is small compared with the chip. Fill chips to the brim and it collapses into plain old performance per watt.</p>
 <h2>How the Numbers Work</h2>
 <p>The energy model isn’t original. I’ve been inspired by the Green Algorithms methodology (Lannelongue et al., 2021), which accounts for chip power draw, utilisation, memory and data-centre efficiency. That last one is Power Usage Effectiveness, or PUE: the ratio of total facility power to the power reaching the computers. A PUE of 1.0 means all power goes to compute; the global average is around 1.5 (Uptime Institute, 2025), meaning roughly half as much again goes on cooling and infrastructure.</p>
-<p>My interpretation is straightforward. Energy equals power multiplied by time, adjusted for utilisation and overhead, and emissions equal that energy multiplied by the carbon intensity of the local electricity grid. Here’s an example of the tool on a single chip: one NVIDIA H100 running for a day at 85% utilisation, with a target of 300 TFLOPS.</p>
-<pre>job = ComputeJob.from_chip("H100 SXM5", runtime_hours=24,
- utilisation=0.85, performance_target=300)
-result = ExternalityCalculator(region="uk").analyse(job)</pre>
-<p><strong>Results:</strong></p>
-<pre>-- H100 SXM5
- Runtime: 24.0 h | Utilisation: 85% | TDP: 700 W
- Energy:  18.564 kWh
- Emissions: 4028.4 gCO2e (4.0284 kg)
- Grid:  217 gCO2e/kWh [Static preset (uk)]
- Elec. cost: $2.2277 @ $0.120/kWh
- Social cost:$0.7654 @ $190/tCO2e
- Total cost: $2.9931</pre>
-<p class="hint"><em>That tells you what the job costs, not whether the H100 was the right call. For that, the tool’s ‘Enough?’ tab runs every chip on the same job. A year of 300 TFLOPS on the UK grid only needs about 30% of this H100, not the 85% above, and it scores 0.53 against those three L4s (886 kg of CO₂ against 469 kg). Run it with live data and the grid figure will differ, because the UK grid’s carbon intensity changes. Social cost uses the US EPA’s 2023 central estimate of $190 per tonne of CO₂ (US EPA, 2023).</em></p>
+<p>My interpretation is straightforward. Energy equals power multiplied by time, adjusted for utilisation and overhead, and emissions equal that energy multiplied by the carbon intensity of the local electricity grid. Here’s an example of the tool on a single chip: one NVIDIA H100 running for a day at 85% utilisation, on the UK grid.</p>
+<pre>H100 SXM5 × 1
+ Runtime:     24 h | Load: 85% | Idle: 122 W | Max: 700 W
+ Energy:      22.96 kWh (PUE 1.56)
+ Emissions:   4.98 kg CO2e @ 217 gCO2e/kWh (UK, 2025)
+ Electricity: $1.98 @ $0.0862/kWh
+ Social cost: $0.95 @ $190/tCO2e
+ Total cost:  $2.93</pre>
+<p class="hint"><em>That tells you what the job costs, not whether the H100 was the right call. For that, the tool runs every chip on the same job. A year of 300 TFLOPS on the UK grid only needs about 30% of this H100, not the 85% above, and it scores 0.61 against the H100 PCIe (881 kg of CO₂ against 537 kg). Social cost uses the US EPA’s 2023 central estimate of $190 per tonne of CO₂ (US EPA, 2023).</em></p>
 <p><em>*Social cost is an impact metric and differs from enoughness, which is purely a procurement metric. Enoughness measures whether you bought the right amount of hardware, by contrast, social cost measures what running it actually cost the planet given where you plugged it in. So the two only agree once procurement discipline and grid choice are both accounted for.</em></p>
-<p>Now move that same always-on 300 TFLOPS job to the US grid. The tool reports about 0.74 tonnes of CO₂ a year avoidable per H100 by choosing what’s enough, or $140 at that same social cost. Multiply that by a fleet and it stops being a rounding error.</p>
+<p>Now move that same always-on 300 TFLOPS job to the US grid. The tool reports about 0.61 tonnes of CO₂ a year avoidable per H100 by choosing what’s enough, or $116 at that same social cost. Multiply that by a fleet and it stops being a rounding error.</p>
 <h2>The Regional Dimension</h2>
 <p>An important consideration in compute procurement is location. This is well known, yet still an uncomfortable feature of innovation economies. The same chip, in the same server rack, running the same workload, but in two different locations does not incur the same climate cost.</p>
 <table>
@@ -68,38 +61,38 @@ result = ExternalityCalculator(region="uk").analyse(job)</pre>
     </tr>
     <tr>
       <td>France</td>
-      <td>40</td>
-      <td>0.7 kg</td>
+      <td>41</td>
+      <td>0.9 kg</td>
     </tr>
     <tr>
       <td>UK</td>
       <td>217</td>
-      <td>4.0 kg</td>
+      <td>5.0 kg</td>
     </tr>
     <tr>
       <td>Germany</td>
-      <td>336</td>
-      <td>6.2 kg</td>
+      <td>330</td>
+      <td>7.6 kg</td>
     </tr>
     <tr>
       <td>US</td>
       <td>384</td>
-      <td>7.1 kg</td>
+      <td>8.8 kg</td>
     </tr>
     <tr>
       <td>India</td>
-      <td>705</td>
-      <td>13.1 kg</td>
+      <td>670</td>
+      <td>15.4 kg</td>
     </tr>
   </tbody>
 </table>
 
-<p class="hint"><em>Assumptions: one NVIDIA H100 SXM5 (TDP 700 W, NVIDIA datasheet) at 85% utilisation for 24 hours in a typical cloud data centre (PUE 1.3). Carbon intensities are 2024 figures from Ember (2026), via Our World in Data, which count each fuel’s whole lifecycle. Generated with the tool’s ‘Where &amp; when’ tab.</em></p>
-<p>Carbon intensity is the amount of CO₂-equivalent emitted per kilowatt-hour (kWh) of electricity consumed. There is roughly an 18-fold spread between the cleanest and dirtiest scenarios for the exact same procurement choice. A company running over-provisioned servers in India (primarily coal) generates around 18 times the avoidable carbon of a company making the identical chip choice in France (primarily nuclear). By avoidable, I mean the emissions above what a chip that was merely enough would have produced. When these locational decisions are made, the efficiency frontier does not move; only the price of ignoring it changes. In other words, if your workloads are spread across regions and you’re thinking about sustainability reporting, your compute procurement policy and your data-centre geography are not independent variables.</p>
+<p class="hint"><em>Assumptions: one NVIDIA H100 SXM5 (TDP 700 W, NVIDIA datasheet) at 85% utilisation for 24 hours in an average data centre (PUE 1.56). Carbon intensities are 2025 figures from Ember (2026), via Our World in Data, which count each fuel’s whole lifecycle.</em></p>
+<p>Carbon intensity is the amount of CO₂-equivalent emitted per kilowatt-hour (kWh) of electricity consumed. There is roughly a 16-fold spread between the cleanest and dirtiest scenarios for the exact same procurement choice. A company running over-provisioned servers in India (primarily coal) generates around 16 times the avoidable carbon of a company making the identical chip choice in France (primarily nuclear). By avoidable, I mean the emissions above what a chip that was merely enough would have produced. When these locational decisions are made, the efficiency frontier does not move; only the price of ignoring it changes. In other words, if your workloads are spread across regions and you’re thinking about sustainability reporting, your compute procurement policy and your data-centre geography are not independent variables.</p>
 <p>I must end this section with a note: I am not intentionally overlooking the human costs of deciding where data centres go, but I’ve chosen to focus on the compute-race externality. AI’s effects on people, seen through ghost work, corporate dispossession, psychological and emotional dependence and damage, and the environmental burden on marginalised communities, aren’t issues I discuss here. That’s not because they are unrelated to the topic at hand, but because they deserve their own attention.</p>
-<p><em>*Currently, the tool takes live carbon intensity from Britain’s National Energy System Operator (NESO) and, with an API key from Electricity Maps. When live data isn’t available, it falls back to Ember’s open dataset, which counts a fuel’s whole lifecycle and so reads higher than NESO’s figure. And if you have your own grid figures, you can plug them straight in.</em></p>
-<h2>Compute Gets Cheaper, Running It Does Not</h2>
-<p>Grid carbon intensity is one external variable, energy price (inflation) is the other, and it goes relatively unseen unless captured. I looked at some Federal Reserve Economic Data (FRED) indicators to check:</p>
+<p><em>*The tool uses yearly averages: Ember’s open dataset for countries, which counts a fuel’s whole lifecycle, and the US EPA’s eGRID for US states, which counts direct emissions only. If you have your own grid figures, you can plug them straight in.</em></p>
+<h2>Compute Got Cheaper, Running It Did Not</h2>
+<p>Grid carbon intensity is one external variable, energy price (inflation) is the other, and it goes relatively unseen unless captured. I looked at some US Bureau of Labor Statistics indicators to check:</p>
 <table>
   <tbody>
     <tr>
@@ -109,26 +102,26 @@ result = ExternalityCalculator(region="uk").analyse(job)</pre>
     </tr>
     <tr>
       <td>US electricity price [APU000072610]</td>
-      <td>$0.194/kWh (average retail, April 2026)</td>
+      <td>$0.194/kWh (average retail, November 2026)</td>
       <td>What households pay; industrial users pay less, around $0.08/kWh (US EIA)</td>
     </tr>
     <tr>
-      <td>Energy CPI [CPIENGSL]</td>
-      <td>314.0</td>
-      <td>Index with 1982–84 = 100, so energy prices are about 3.1× their early-1980s level</td>
+      <td>Energy CPI [CUUR0000SA0E]</td>
+      <td>318.5 (November 2026)</td>
+      <td>Index with 1982–84 = 100, so energy prices are about 3.2× their early-1980s level</td>
     </tr>
     <tr>
-      <td>Computer PPI [WPU117]</td>
-      <td>~100.2</td>
-      <td>Essentially flat: hardware prices have barely moved in nominal dollars</td>
+      <td>Computer PPI [WPU115]</td>
+      <td>134.4 (November 2026, preliminary)</td>
+      <td>Down from 127.7 in June 2010 to 100.3 in June 2025, then up by about a third since</td>
     </tr>
   </tbody>
 </table>
 
 <p class="hint"><em>United States focus. The indices use different base years, so compare their trends rather than their levels.</em></p>
-<p>There seems to be some structural divergence opening up in hardware economics. The producer price index for computing equipment has been relatively flat for years, while the energy CPI has been rising, particularly since 2020–21. The gap between these two curves suggests that acquiring compute has not become more expensive at the same rate as operating it.</p>
+<p>There seems to be some structural divergence opening up in hardware economics. From 2010 to mid-2025 the producer price index for computing equipment fell by about a fifth, while the energy CPI rose by about a third, particularly since 2020–21. The gap between these two curves suggests that, over those years, acquiring compute did not become more expensive at the same rate as operating it. That has changed recently: computer prices rose about 34% between June 2025 and November 2026, against about 12% for energy.</p>
 <p>The interpretation I favour is that the gap is an efficiency-dividend signal, which compounds over the full hardware lifecycle. In other words, improvements in hardware performance have allowed organisations to obtain more computational output per unit of capital expenditure. However, another perspective is that as energy becomes a larger share of total lifecycle cost, the growing gap may indicate pressure on power infrastructure fuelled by compute demand (i.e., scarcity).</p>
-<p>The tool can pull these indicators live from FRED alongside every run. My aim was for the toolkit to be dynamic, so that as energy prices move, the externality calculations update without any code change.</p>
+<p>You can change the electricity price in the tool, so that as energy prices move, the calculations update without any code change.</p>
 <p>Practically, a server bought in 2015, when energy was cheap relative to hardware, looked like a sensible capital investment. The same server bought today is a different proposition entirely. A chip drawing 350W around the clock uses about 3,070kWh a year, or roughly 4,000kWh once typical cooling overhead (PUE 1.3) is added. At about $0.08/kWh, around the average US industrial price (US EIA, 2025), that’s roughly $320 a year in electricity alone. A chip drawing 250W instead costs about $230. That ~$90 difference per chip, or $270–$450 over a standard 3–5-year hardware lifecycle, accumulates quietly across every unit in the fleet. For 10,000 chips, it amounts to roughly $2.7–4.6 million over the hardware’s lifetime.</p>
 <h2>What I Am NOT Saying</h2>
 <p>The discussion here is about the median workload, not the tail. Some workloads are genuinely peak-bound. High-performance computing (HPC) simulation, real-time video transcoding at scale, gaming and frontier model training, to mention a few, push the boundary of what’s computationally possible. For these, the fastest chip is the efficient chip, because the bottleneck is performance, not power.</p>
@@ -147,8 +140,8 @@ result = ExternalityCalculator(region="uk").analyse(job)</pre>
 <h2>Why I Built This, and What Comes Next</h2>
 <p>I’ve tried to capture some of my philosophy in the PoC. With the right data, it tries to tell you what your workload costs and whether you could have achieved the same result with less thermodynamic waste, hence the name of its key measurement, “enoughness”. To put it in meta-economic terms, the market(s) structure is misaligned with the thermodynamic reality we must all deal with in time.</p>
 <p>I’m under no impression that chipmakers and hyperscale operators, as well as those in the business of policing Big Tech, aren’t already doing this type of assessment. In the former case, I can’t speak to their intent, because their business model somewhat depends on selling you the most expensive chip, not necessarily the right(eous) one for the job. In the latter case…well…there’s bitcoin bribery!</p>
-<p>The PoC has obvious gaps, and I’d rather name them than let the numbers look more certain than they are. Its power figures come from spec sheets, not meters, and idle power is usually a guess, though you can now record your own with its measure command. It can count the carbon from making a chip, but I only have a figure for one chip, so that stays out of comparisons for now, and the water that goes into making them isn’t counted at all. It uses average grid carbon, when extra demand is usually met by the dirtiest plant still running. And it measures hours, when people think in requests, tokens or models trained. The bigger, more interesting questions are conceptual: who gets to decide what’s “enough”, and do efficiency savings simply get spent on more compute (the rebound effect)?</p>
-<p>My hope is that enoughness becomes as ordinary as the energy label on a fridge – a line in every procurement decision, next to price and speed. If you have better data than I do, the tool’s ‘Integrate &amp; Use’ tab shows how to plug it in, and its ‘Credits’ tab lists sources it stands on.</p>
+<p>The PoC has obvious gaps, and I’d rather name them than let the numbers look more certain than they are. Its power figures come from spec sheets, not meters, and idle power is often a guess, though you can now drop in your own nvidia-smi log. It can count the carbon from making a chip, but I only have figures for two chips, so it’s shown and not ranked, and the water that goes into making them isn’t counted at all. It uses average grid carbon, when extra demand is usually met by the dirtiest plant still running. And it only covers two language models by tokens, when people run far more than that. The bigger, more interesting questions are conceptual: who gets to decide what’s “enough”, and do efficiency savings simply get spent on more compute (the rebound effect)?</p>
+<p>My hope is that enoughness becomes as ordinary as the energy label on a fridge – a line in every procurement decision, next to price and speed. If you have better data than I do, the tool’s ‘Your data’ tab shows how to plug it in, and its ‘Sources’ tab lists sources it stands on.</p>
 <h2>The End</h2>
 <p>Thanks for taking the time to read.</p>
 <p>The efficiency frontier isn’t just a moral or political position. It’s what physics says when we measure things honestly. And I think when you actually start to measure it properly, social costs and all, you can’t unsee the externalities of debt (i.e., the gap between what we’re doing and what we could be doing).</p>
@@ -158,23 +151,22 @@ result = ExternalityCalculator(region="uk").analyse(job)</pre>
 <h2>References</h2>
 <div class="refs">
 <p>Barroso, L. A., &amp; Hölzle, U. (2007). The case for energy-proportional computing. <em>IEEE Computer</em>, 40(12), 33–37. <a href="https://doi.org/10.1109/MC.2007.443">https://doi.org/10.1109/MC.2007.443</a></p>
-<p>Electricity Maps. (2026). <em>Carbon intensity data and API</em>. <a href="https://www.electricitymaps.com">https://www.electricitymaps.com</a></p>
 <p>Ember. (2026). <em>Yearly electricity data</em> [Dataset]. Licensed CC BY 4.0. <a href="https://ember-energy.org/data/">https://ember-energy.org/data/</a></p>
 <p>Federal Reserve Bank of St. Louis. (2026). <em>Average price: Electricity per kilowatt-hour in U.S. city average</em> [APU000072610]. FRED; U.S. Bureau of Labor Statistics. <a href="https://fred.stlouisfed.org/series/APU000072610">https://fred.stlouisfed.org/series/APU000072610</a></p>
-<p>Federal Reserve Bank of St. Louis. (2026). <em>Consumer Price Index for All Urban Consumers: Energy in U.S. city average</em> [CPIENGSL]. FRED; U.S. Bureau of Labor Statistics. <a href="https://fred.stlouisfed.org/series/CPIENGSL">https://fred.stlouisfed.org/series/CPIENGSL</a></p>
-<p>Federal Reserve Bank of St. Louis. (2026). <em>Producer Price Index by Commodity</em> [WPU117]. FRED; U.S. Bureau of Labor Statistics. <a href="https://fred.stlouisfed.org/series/WPU117">https://fred.stlouisfed.org/series/WPU117</a></p>
-<p>Khan, A. (2026). <em>chip-externality-tool: Enoughness</em> (Version 0.3.0) [Computer software]. <a href="https://github.com/cmd-archi/enoughness-calculator">https://github.com/cmd-archi/enoughness-calculator</a></p>
+<p>Khan, A. (2026). <em>Enough?</em> [Computer software]. <a href="https://github.com/cmd-archi/enoughness-calculator">https://github.com/cmd-archi/enoughness-calculator</a></p>
+<p>Vadari, S. S. (2026). <em>The model parking tax: Configuration-induced idle power in GPU LLM inference serving</em> [Preprint]. arXiv. <a href="https://arxiv.org/abs/2605.23918">https://arxiv.org/abs/2605.23918</a></p>
 <p>Lannelongue, L., Grealey, J., &amp; Inouye, M. (2021). Green Algorithms: Quantifying the carbon footprint of computation. <em>Advanced Science</em>, 8(12), 2100707. <a href="https://doi.org/10.1002/advs.202100707">https://doi.org/10.1002/advs.202100707</a></p>
-<p>National Energy System Operator. (2026). <em>Carbon Intensity API</em>. <a href="https://carbonintensity.org.uk">https://carbonintensity.org.uk</a></p>
 <p>NVIDIA. (2023). <em>NVIDIA H100 Tensor Core GPU datasheet</em>. <a href="https://resources.nvidia.com/en-us-tensor-core/nvidia-tensor-core-gpu-datasheet">https://resources.nvidia.com/en-us-tensor-core/nvidia-tensor-core-gpu-datasheet</a></p>
 <p>NVIDIA. (2023). <em>NVIDIA L4 GPU</em>. <a href="https://www.nvidia.com/en-us/data-center/l4/">https://www.nvidia.com/en-us/data-center/l4/</a></p>
 <p>Our World in Data. (2026). <em>Carbon intensity of electricity generation</em>. <a href="https://ourworldindata.org/grapher/carbon-intensity-electricity">https://ourworldindata.org/grapher/carbon-intensity-electricity</a></p>
 <p>Princen, T. (2005). <em>The logic of sufficiency</em>. MIT Press.</p>
 <p>Schumacher, E. F. (1973). <em>Small is beautiful: Economics as if people mattered</em>. Blond &amp; Briggs.</p>
-<p>Shehabi, A., Smith, S. J., et al. (2024). <em>2024 United States data center energy usage report</em>. Lawrence Berkeley National Laboratory. <a href="https://eta.lbl.gov/publications/2024-lbnl-data-center-energy-usage-report">https://eta.lbl.gov/publications/2024-lbnl-data-center-energy-usage-report</a></p>
+<p>Smith, S. J., Hubbard, A., Newkirk, A., et al. (2026). <em>United States data center energy usage report: 2025 update</em>. Lawrence Berkeley National Laboratory. <a href="https://escholarship.org/uc/item/33m6w3x0">https://escholarship.org/uc/item/33m6w3x0</a></p>
 <p>Soddy, F. (1926). <em>Wealth, virtual wealth and debt: The solution of the economic paradox</em>. George Allen &amp; Unwin.</p>
 <p>Uptime Institute. (2025). <em>Global data center survey 2025</em>. <a href="https://uptimeinstitute.com/resources/research-and-reports/uptime-institute-global-data-center-survey-results-2025">https://uptimeinstitute.com/resources/research-and-reports/uptime-institute-global-data-center-survey-results-2025</a></p>
+<p>U.S. Bureau of Labor Statistics. (2026). <em>Consumer Price Index, energy</em> [CUUR0000SA0E, not seasonally adjusted] and <em>Producer Price Index, electronic computers and computer equipment</em> [WPU115]. <a href="https://www.bls.gov/data/">https://www.bls.gov/data/</a></p>
 <p>U.S. Energy Information Administration. (2025). <em>Electric power monthly</em>, Table 5.6.A: Average price of electricity to ultimate customers by end-use sector. <a href="https://www.eia.gov/electricity/monthly/">https://www.eia.gov/electricity/monthly/</a></p>
+<p>U.S. Environmental Protection Agency. (2025). <em>eGRID2023</em>. <a href="https://www.epa.gov/egrid/summary-data">https://www.epa.gov/egrid/summary-data</a></p>
 <p>U.S. Environmental Protection Agency. (2023). <em>Report on the social cost of greenhouse gases: Estimates incorporating recent scientific advances</em>. <a href="https://www.epa.gov/environmental-economics/scghg">https://www.epa.gov/environmental-economics/scghg</a></p>
 </div>
   </article></main>

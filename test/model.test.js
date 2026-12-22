@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chipsNeeded, compare, footprint, greenAlgorithms, levers, paybackYears, robustness } from "../engine.js";
+import { chipsNeeded, compare, demandCurve, footprint, greenAlgorithms, idleFix, levers, paybackYears, powerAt, robustness } from "../engine.js";
 
 const near = (a, b, tolerance = 1e-6) => assert.ok(Math.abs(a - b) <= tolerance * Math.max(1, Math.abs(b)), `${a} is not ${b}`);
 const B = "test/s";
@@ -81,4 +81,23 @@ test("impossible inputs are refused in plain words", () => {
     [{ peak: 0.1 }, /lower than average/], [{ pue: 0.5 }, /PUE/], [{ hours: 0 }, /Hours/], [{ model: "Nope" }, /Nope/]]) {
     assert.throws(() => compare({ ...job, ...change }, [big, small]), message);
   }
+});
+
+test("the idle fix only saves power spent waiting", () => {
+  const chip = { ...big, low_idle_w: 40 };
+  const r = compare(job, [chip, small]);
+  near(r.current.waitingKwh, (1000 * 2 * 100 * 0.75 * 1.5) / 1000);
+  near(idleFix(r, chip).kwh, (1000 * 2 * 60 * 0.75 * 1.5) / 1000);
+  assert.equal(idleFix(r, big), null, "no measurement, no claim");
+  const busy = compare({ ...job, average: 1, peak: 1 }, [chip]);
+  assert.equal(idleFix(busy, chip).kwh, 0);
+});
+
+test("power against demand adds chips only when they're needed", () => {
+  assert.deepEqual(powerAt(big, 100, 0.2), { n: 1, load: 1, watts: 500 });
+  assert.equal(powerAt(big, 101, 0.2).n, 2);
+  near(powerAt(big, 50, 0.2).watts, 300);
+  const curve = demandCurve([big, small], 100, 0.2, 4);     // 25, 50, 75 and 100 per second
+  assert.deepEqual(curve.map((c) => c.least), [1, 1, 1, 1]);
+  assert.equal(demandCurve([{ ...big, max_w: 300 }, small], 100, 0.2, 4)[3].least, 0);
 });

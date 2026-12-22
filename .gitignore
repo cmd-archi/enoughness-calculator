@@ -1,6 +1,5 @@
 .DS_Store
 .env
-.claude/
 node_modules/
 *.docx
 usage.csv

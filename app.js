@@ -1,21 +1,11 @@
-import { ASSUMPTIONS, EVERYDAY, compare, defaults, greenAlgorithms, levers, paybackYears, robustness } from "./engine.js";
+import { ASSUMPTIONS, EVERYDAY, compare, defaults, greenAlgorithms, idleFix, levers, paybackYears, robustness } from "./engine.js";
 import { CONTRACTS, NVIDIA_SMI_COMMAND, merge, parseCsv, readFile, template, toGreenAlgorithms, validate } from "./data.js";
+import { h, carbon, copy, download, format, money, options, percent, setup, unique } from "./ui.js";
+import { savePicture, trees } from "./tree.js";
+import { compareView } from "./compare.js";
 
 const $ = (id) => document.getElementById(id);
 const form = $("form"), field = form.elements;
-
-/** Build an element. Text goes in as text, never as HTML, so uploaded files can't inject markup. */
-function h(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children.flat().filter((c) => c != null && c !== false));
-  return node;
-}
-/** Round to a few significant digits. Most inputs are estimates, so more would be false precision. */
-const format = (n, digits = 3) => Number(n.toPrecision(digits)).toLocaleString("en-GB", { maximumFractionDigits: 10 });
-const carbon = (kg) => (Math.abs(kg) >= 1000 ? `${(kg / 1000).toLocaleString("en-GB", { minimumSignificantDigits: 3, maximumSignificantDigits: 3 })} tonnes` : Math.abs(kg) >= 1 || kg === 0 ? `${format(kg)} kg` : `${format(kg * 1000)} g`);
-const money = (usd) => `$${usd.toLocaleString("en-US", { maximumFractionDigits: usd < 10 ? 2 : 0 })}`;
-const percent = (share) => `${Math.round(share * 100)}%`;
-const setup = (o) => `${o.n}× ${o.model}`;
 
 let chips = [], grids = [];
 let job = {
@@ -23,12 +13,13 @@ let job = {
   region: "United Kingdom", benchmark: "Llama 2 70B tokens/s (MLPerf Server)", elsewhere: "France", ...defaults(),
 };
 const DEFAULT_JOB = { ...job };
+let view = "job";
+let shown = null;        // the ranking row drawn as the second tree, if someone picked one
+let drawn = "";          // what the trees last showed, so they only grow again when that changes
 const FROM_FILE = "From your file";
 const intensity = (region) => grids.find((g) => g.region === region)?.g_co2e_per_kwh;
 
 // ---------- form ----------
-const unique = (list) => [...new Set(list)];
-const options = (values, chosen) => values.map((v) => h("option", { value: v, textContent: v, selected: v === chosen }));
 
 function fillForm() {
   const benchmarks = unique(chips.map((c) => c.benchmark));
@@ -73,6 +64,8 @@ form.addEventListener("input", (e) => {
   } else job[name] = value === "" ? NaN : Number(value);
   // Rewriting a number box while someone types in it would move the cursor, so only refresh for the others.
   if (e.target.type !== "number") fillForm();
+  shown = null;
+  versus.reset();
   update();
 });
 
@@ -84,7 +77,7 @@ function update() {
     job.memoryGb = job.count * chip.memory_gb;
     if (document.activeElement !== field.memoryGb) field.memoryGb.value = job.memoryGb;
   }
-  history.replaceState(null, "", shareHash());
+  if (view === "job") history.replaceState(null, "", shareHash());
   const out = $("result");
   out.setAttribute("aria-busy", "false");
   try {
@@ -97,6 +90,7 @@ function update() {
 
 function render(r, checks) {
   const { current, best } = r;
+  const chip = chips.find((c) => c.model === job.model && c.benchmark === job.benchmark);
   const saved = { kg: current.kg - best.kg, usd: current.electricity - best.electricity, social: current.social - best.social };
   const period = Math.abs(r.job.hours - 8760) < 1 ? "a year" : `over ${format(r.job.hours)} hours`;
   const steady = checks.holds === checks.rows.length;
@@ -107,10 +101,6 @@ function render(r, checks) {
        h("p", { className: "lead", textContent: `Nothing in the list does this job with less energy. It uses ${carbon(current.kg)} of CO2e and ${money(current.electricity)} of electricity ${period}.` })]
     : [h("h2", { textContent: `${setup(best)} would be enough` }),
        h("p", { className: "lead", textContent: `It does the same work as your ${setup(current)} with ${percent(saved.kg / current.kg || 1 - best.watts / current.watts)} less energy, saving ${carbon(saved.kg)} of CO2e and ${money(saved.usd)} of electricity ${period}.` })];
-  if (!r.enough && r.fewer && r.fewer.model !== best.model && r.fewer.kg <= current.kg) {
-    verdict.push(h("p", {}, h("strong", { textContent: "Without buying anything: " }),
-      `switch off ${current.n - r.fewer.n} of your ${current.n} and save ${carbon(current.kg - r.fewer.kg)} (${percent(1 - r.fewer.watts / current.watts)}).`));
-  }
   if (!r.enough && saved.social > 0) {
     verdict.push(h("p", { textContent: `At $${r.job.scc} a tonne, that carbon would do about ${money(saved.social)} of damage that never shows up on a bill.` }));
   }
@@ -124,14 +114,50 @@ function render(r, checks) {
     h("div", { className: `verdict ${r.enough ? "good" : ""}` },
       h("div", { className: "score" }, h("b", { textContent: current.score.toFixed(2) }), h("span", { textContent: "enoughness of your setup (1 is best)" })),
       h("div", {}, verdict)),
+    picture(r, period),
+    free(r, chip, period),
     ranking(r),
     robust(r, checks, steady),
     lever(r),
-    green(r),
+    green(r, chip),
     h("p", { className: "actions" },
       h("button", { type: "button", textContent: "Copy link to this result", onclick: (e) => copy(location.href, e.target) }),
-      h("button", { type: "button", textContent: "Start again", onclick: () => { job = { ...DEFAULT_JOB }; fillForm(); update(); } })),
+      h("button", { type: "button", textContent: "Start again", onclick: () => { job = { ...DEFAULT_JOB }; shown = null; versus.reset(); fillForm(); update(); } })),
   ];
+}
+
+/** The two trees. The second is the best setup, or whichever row was picked in the ranking. */
+function picture(r, period) {
+  const other = r.options.find((o) => o.model === shown) ?? (r.enough ? null : r.best);
+  const setups = other ? [r.current, other] : [r.current];
+  const labels = ["You now", other === r.best ? "Enough" : "Instead"];
+  const key = setups.map(setup).join();
+  const figure = trees(setups, labels, period, key !== drawn);
+  if (!figure) return null;
+  drawn = key;
+  const headline = other === r.best ? `${setup(other)} would be enough` : other ? `${setup(r.current)} or ${setup(other)}?` : `${setup(r.current)} is already enough`;
+  figure.append(h("button", { type: "button", textContent: "Save as picture", onclick: async (e) => {
+    try { download("enough.png", await savePicture(setups, labels, period, headline)); } catch (err) { console.error(err); e.target.textContent = "Couldn't save"; }
+  } }));
+  return figure;
+}
+
+/** Savings that need no purchase. */
+function free(r, chip, period) {
+  const { current, fewer } = r, items = [];
+  if (fewer && fewer.watts < current.watts) {
+    items.push(h("li", {}, h("b", { textContent: `Switch off ${current.n - fewer.n} of your ${current.n} chips.` }),
+      ` ${setup(fewer)} still cover your busiest load. Saves ${percent(1 - fewer.watts / current.watts)} of the energy, or ${carbon(current.kg - fewer.kg)} of CO2e ${period}.`));
+  }
+  const fix = idleFix(r, chip);
+  if (fix && fix.share >= 0.01) {
+    items.push(h("li", {}, h("b", { textContent: "Turn off the driver's idle boost." }), " Set ", h("code", { textContent: "CUDA_DISABLE_PERF_BOOST=1" }),
+      ` before your software starts (NVIDIA driver 580.105.08 or later). Saves about ${percent(fix.share)} of the energy, or ${carbon(fix.kg)} of CO2e ${period}. `,
+      "In ", h("a", { href: "https://arxiv.org/abs/2605.23918", textContent: "tests on single GPUs" }), " steady speed didn't change, but the first request after a pause was about 0.2 seconds slower."));
+  }
+  if (!items.length) return null;
+  return h("section", {}, h("h3", { textContent: "Free to try first" }), h("ul", { className: "free" }, items),
+    items.length > 1 && h("p", { className: "hint", textContent: "These overlap, so doing both saves less than the two added together." }));
 }
 
 function ranking(r) {
@@ -142,7 +168,13 @@ function ranking(r) {
     const bar = h("i", { className: `bar ${kind}` });
     bar.style.width = `${(o.watts / widest) * 100}%`;
     return h("tr", { className: kind, title: `${setup(o)}: ${format(o.watts)} W on average, ${format(o.kwh)} kWh` },
-      h("th", { scope: "row" }, setup(o), o.now && h("small", { textContent: "you, now" }), kind === "best" && h("small", { textContent: "enough" })),
+      h("th", { scope: "row" }, o.now ? setup(o) : h("button", { type: "button", className: "pick", textContent: setup(o), title: "Draw this one",
+        onclick: () => {
+          shown = o.model; update();
+          const figure = document.querySelector(".trees");
+          figure?.scrollIntoView({ block: "nearest" });
+          [...document.querySelectorAll(".pick")].find((b) => b.textContent === setup(o))?.focus({ preventScroll: true });
+        } }), o.now && h("small", { textContent: "you, now" }), kind === "best" && h("small", { textContent: "enough" })),
       h("td", { className: "plot" }, bar),
       h("td", { textContent: carbon(o.kg) }), h("td", { textContent: percent(o.load) }), h("td", { textContent: o.score.toFixed(2) }));
   };
@@ -151,6 +183,7 @@ function ranking(r) {
   const tail = rows.slice(lead);
   return h("section", {},
     h("h3", { textContent: "Every way to do this job" }),
+    h("p", { className: "hint", textContent: "Pick a setup to draw it above." }),
     h("table", { className: "ranking" }, head, h("tbody", {}, rows.slice(0, lead).map(line))),
     tail.length > 0 && h("details", {}, h("summary", { textContent: `${tail.length} more` }), h("table", { className: "ranking" }, h("tbody", {}, tail.map(line)))),
     r.excluded.length > 0 && h("p", { className: "hint", textContent: `Left out, because they'd need more than ${Math.max(8, r.job.count * 2)} chips: ${r.excluded.join(", ")}.` }));
@@ -189,8 +222,7 @@ function lever(r) {
   return section;
 }
 
-function green(r) {
-  const chip = chips.find((c) => c.model === job.model && c.benchmark === job.benchmark);
+function green(r, chip) {
   const theirs = greenAlgorithms(r.job, chip);
   const save = () => download("green-algorithms.csv", toGreenAlgorithms(r.job, chip));
   return h("section", {},
@@ -234,8 +266,13 @@ async function take(files) {
     } catch (err) { say(false, err.message); }
   }
   $("messages").replaceChildren(...notes);
-  fillForm(); tables(); update();
+  shown = null;
+  fillForm(); tables(); versus.reset(); update();
+  if (view === "compare") versus.open();
+  else if (view !== "job") location.hash = "#job";
+  $("messages").scrollIntoView({ block: "nearest" });
 }
+$("pick").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", (e) => { take([...e.target.files]); e.target.value = ""; });
 const drop = $("drop");
 for (const type of ["dragover", "dragleave", "drop"]) {
@@ -245,17 +282,6 @@ for (const type of ["dragover", "dragleave", "drop"]) {
     drop.classList.toggle("over", type === "dragover");
     if (type === "drop" && e.dataTransfer.files.length) take([...e.dataTransfer.files]);
   });
-}
-
-function download(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
-  h("a", { href: url, download: name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-async function copy(text, button) {
-  const label = button.textContent;
-  try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; } catch { button.textContent = "Copy failed"; }
-  setTimeout(() => { button.textContent = label; }, 1500);
 }
 
 // ---------- reference sections ----------
@@ -269,8 +295,8 @@ function tables() {
     h("tbody", {}, rows.map((r) => h("tr", {}, r.map((c) => h("td", {}, ...[c ?? "–"].flat())))))));
   $("tables").replaceChildren(
     h("details", {}, h("summary", { textContent: `Chips: ${chips.length} rows` }),
-      table(["Chip", "Benchmark", "Score", "Max W", "Idle W", "GB", "Source"], chips.map((c) =>
-        [c.model, c.benchmark, format(c.perf), format(c.max_w), c.idle_w == null ? "estimated" : format(c.idle_w), c.memory_gb, source(c.source)]))),
+      table(["Chip", "Benchmark", "Score", "Max W", "Idle W", "Boost off W", "GB", "Source"], chips.map((c) =>
+        [c.model, c.benchmark, format(c.perf), format(c.max_w), c.idle_w == null ? "estimated" : format(c.idle_w), c.low_idle_w == null ? null : format(c.low_idle_w), c.memory_gb, source(c.source)]))),
     h("details", {}, h("summary", { textContent: `Grids: ${grids.length} rows` }),
       table(["Grid", "g CO2e/kWh", "Year", "Counts", "Source"], grids.map((g) =>
         [g.region, format(g.g_co2e_per_kwh), g.year, g.basis, source(g.source)]))),
@@ -299,10 +325,28 @@ function shareHash() {
 }
 function readHash() {
   if (!location.hash.startsWith("#job?")) return;
+  job = { ...DEFAULT_JOB };
   for (const [k, v] of new URLSearchParams(location.hash.slice(5))) {
     if (NUMBERS.includes(k)) { if (v !== "" && Number.isFinite(+v)) job[k] = +v; } else if (k in DEFAULT_JOB) job[k] = v;
   }
 }
+
+// ---------- views ----------
+const versus = compareView($("versus"), {
+  chips: () => chips, grids: () => grids, job: () => job, gridOptions,
+  onChange: (hash) => { if (view === "compare") history.replaceState(null, "", hash); },
+});
+function route() {
+  const [name, query] = location.hash.slice(1).split("?");
+  view = ["compare", "own", "data"].includes(name) ? name : "job";
+  for (const el of document.querySelectorAll("[data-in]")) el.hidden = el.dataset.in !== view;
+  for (const a of document.querySelectorAll("[data-view]")) {
+    if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+  if (view === "compare") versus.open(query && new URLSearchParams(query));
+  if (view === "job") { readHash(); fillForm(); update(); }
+}
+addEventListener("hashchange", () => { $("messages").replaceChildren(...(view === "own" ? $("messages").childNodes : [])); shown = null; route(); scrollTo(0, 0); });
 
 // ---------- start ----------
 async function table(name) {
@@ -315,7 +359,7 @@ async function table(name) {
 try {
   reference();
   [chips, grids] = await Promise.all([table("chips"), table("grids")]);
-  readHash(); fillForm(); tables(); update();
+  tables(); route();
 } catch (err) {
   console.error(err);
   $("result").replaceChildren(h("p", { className: "problem", textContent: `The data didn't load (${err.message}). If you opened the file directly, serve the folder instead: python3 -m http.server` }));

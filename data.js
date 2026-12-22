@@ -11,12 +11,14 @@ export const CONTRACTS = {
       { name: "perf", type: "number", required: true, above: 0, about: "Throughput of one chip. Higher is faster", example: "420" },
       { name: "max_w", type: "number", required: true, above: 0, about: "Watts at full load: measured, or the spec-sheet TDP", example: "300" },
       { name: "idle_w", type: "number", min: 0, about: "Watts with the job loaded but no work arriving. Estimated if empty", example: "55" },
+      { name: "low_idle_w", type: "number", min: 0, about: "The same, with the driver's idle boost turned off (CUDA_DISABLE_PERF_BOOST=1)", example: "" },
       { name: "memory_gb", type: "number", min: 0, about: "Memory per chip. Without it, the chip is skipped when a job needs memory", example: "48" },
       { name: "embodied_kg", type: "number", min: 0, about: "kg CO2e to manufacture one chip", example: "" },
       { name: "source", type: "text", about: "Where the numbers come from", example: "Our load test, March 2026" },
     ],
     row(r) {
       if (r.idle_w != null && r.idle_w >= r.max_w) return "idle_w must be lower than max_w";
+      if (r.low_idle_w != null && !(r.low_idle_w <= r.idle_w)) return "low_idle_w needs an idle_w that is at least as high";
     },
     key: (r) => `${r.model}|${r.benchmark}`,
   },

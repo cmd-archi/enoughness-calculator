@@ -9,8 +9,8 @@
 export const ASSUMPTIONS = {
   idleShare: {
     label: "Idle power, when a chip has no measured figure", value: 0.20, unit: "of max power",
-    source: "Lawrence Berkeley National Laboratory (2024): AI servers idle at 20% of rated power",
-    url: "https://eta-publications.lbl.gov/publications/2024-lbnl-data-center-energy-usage-report",
+    source: "Lawrence Berkeley National Laboratory (2025 update): AI servers idle at 20% of rated power, 30% in its high case",
+    url: "https://eta-publications.lbl.gov/publications/united-states-data-center-energy-2025",
   },
   pue: {
     label: "Data-centre overhead (PUE)", value: 1.56, unit: "×",
@@ -38,7 +38,7 @@ const HOURS_PER_YEAR = 8760;
 const EPSILON = 1e-9;
 
 const capacity = (chip, n, scaling) => n * chip.perf * (n > 1 ? scaling : 1);
-const idleWatts = (chip, idleShare) => chip.idle_w ?? chip.max_w * idleShare;
+export const idleWatts = (chip, idleShare) => chip.idle_w ?? chip.max_w * idleShare;
 
 /** Energy, carbon and cost of running `n` chips at an average load (0–1). */
 export function footprint(chip, n, load, job) {
@@ -52,6 +52,7 @@ export function footprint(chip, n, load, job) {
     social: (kg / 1000) * job.scc,
     embodiedKg: chip.embodied_kg == null ? null : n * chip.embodied_kg,
     idleMeasured: chip.idle_w != null,
+    waitingKwh: (job.hours * n * idle * (1 - load) * job.pue) / 1000,   // drawn while waiting for work
   };
 }
 
@@ -153,6 +154,34 @@ export function robustness(job, chips) {
   });
   const savings = [1 - base.best.kwh / base.current.kwh, ...rows.map((r) => r.saving)].filter((s) => s != null);
   return { rows, holds: rows.filter((r) => r.holds).length, low: Math.min(...savings), high: Math.max(...savings) };
+}
+
+/**
+ * What turning off the driver's idle boost saves on the current setup (CUDA_DISABLE_PERF_BOOST=1).
+ * Only for chips where someone has measured it. Null otherwise.
+ */
+export function idleFix(result, chip) {
+  if (chip.low_idle_w == null || chip.idle_w == null) return null;
+  const { job, current } = result;
+  const kwh = current.waitingKwh * (1 - chip.low_idle_w / chip.idle_w);
+  return { kwh, kg: (kwh * job.intensity) / 1000, electricity: kwh * job.price, share: kwh / current.kwh };
+}
+
+/** Watts drawn by the fewest of one chip that can meet a demand, in the benchmark's own units. */
+export function powerAt(chip, demand, idleShare) {
+  const n = Math.max(1, Math.ceil(demand / chip.perf - EPSILON));
+  const idle = idleWatts(chip, idleShare);
+  return { n, load: demand / (n * chip.perf), watts: n * (idle + (chip.max_w - idle) * (demand / (n * chip.perf))) };
+}
+
+/** Power for each chip as demand grows from near zero to `top`, and which one draws least at each step. */
+export function demandCurve(chips, top, idleShare, steps = 240) {
+  return Array.from({ length: steps }, (_, i) => {
+    const demand = (top * (i + 1)) / steps;
+    const points = chips.map((c) => powerAt(c, demand, idleShare));
+    const least = points.reduce((best, p, k) => (p.watts < points[best].watts ? k : best), 0);
+    return { demand, points, least };
+  });
 }
 
 /** Is changing hardware or changing grid the bigger lever? `elsewhere` is the other grid's intensity. */

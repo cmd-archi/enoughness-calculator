@@ -11,9 +11,14 @@ Tell it what you run, for example eight H100s at 30% average load. It answers:
 - **Is that enough, or too much?** A score from 0 to 1, where 1 means nothing listed does the same work with less energy.
 - **What would be enough?** The best alternative, plus what you'd save by switching off chips you already own.
 - **Can I trust the answer?** It retries with different assumptions and tells you if the winner changes.
+- **What can I do for free?** Chips to switch off, and a driver setting that lowers idle power.
 - **Is hardware even the problem?** It compares changing chips with moving to a cleaner grid.
 
-For that example on the UK grid, two B200s do the same work with 59% less energy. Switching off three of the eight H100s saves 15% without buying anything.
+Each answer is drawn as two trees on a circuit board. The crowns match because the work is the same. The roots show the energy each setup needs, with every pad worth the same number of kWh.
+
+The **Compare chips** tab puts up to four chips side by side and shows which draws the least power as demand grows.
+
+For that example on the UK grid, two B200s do the same work with 57% less energy. Switching off three of the eight H100s saves 15% without buying anything.
 
 ## Run it
 
@@ -57,7 +62,8 @@ Average load sets the energy. Busiest load and memory set how many chips are nee
 |---|---|
 | Tokens per second | [MLPerf Inference](https://mlcommons.org/benchmarks/inference-datacenter/) v5.0 to v6.1, Server scenario, closed division. Best result per chip in the latest round it appears in |
 | Peak TFLOPS, power, memory | Manufacturers' published specifications. Two TFLOPS figures use [Epoch AI](https://epoch.ai/data/machine-learning-hardware) (CC BY 4.0) |
-| Idle power | [Measured with a model loaded](https://arxiv.org/abs/2605.23918) for the H100 SXM5, A100 PCIe and L40S (a preprint, one GPU of each), and by Google for the TPU v4. Others use 20% of maximum, from [LBNL](https://eta-publications.lbl.gov/publications/2024-lbnl-data-center-energy-usage-report) |
+| Idle power | [Measured with a model loaded](https://arxiv.org/abs/2605.23918) for the H100 SXM5, B200, A100 SXM4, A100 PCIe and L40S (a preprint), and by Google for the TPU v4. Others use 20% of maximum, from [LBNL](https://eta-publications.lbl.gov/publications/united-states-data-center-energy-2025) |
+| Idle power with the driver's boost off | The same paper, using `CUDA_DISABLE_PERF_BOOST=1` |
 | Carbon from making a chip | NVIDIA's footprints for the [HGX H100](https://images.nvidia.com/aem-dam/Solutions/documents/HGX-H100-PCF-Summary.pdf) and [HGX B200](https://images.nvidia.com/aem-dam/Solutions/documents/HGX-B200-PCF-Summary.pdf) boards, divided by 8 |
 | Country grids | [Ember](https://ember-energy.org/data/) via [Our World in Data](https://ourworldindata.org/grapher/carbon-intensity-electricity) (CC BY 4.0), whole lifecycle |
 | US state grids | [US EPA eGRID2023](https://www.epa.gov/egrid/summary-data), direct emissions only, so compare states with states |
