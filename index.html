@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enough? Find the smallest hardware that does the job</title>
+  <meta name="description" content="Compare the AI chips you run with the smallest setup that would do the same work. Energy, carbon and cost, with every number sourced.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 6h20l8 10-8 10H2z' fill='%23127a43'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="./">Enough?</a>
+    <nav><a href="#data">Data</a> <a href="chips-galore.html">Why I built it</a> <a href="https://github.com/cmd-archi/enoughness-calculator">Code</a></nav>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>How much of your AI hardware is actually needed?</h1>
+      <p>Describe what you run. This finds the smallest setup that does the same work, and what the difference costs in carbon and money.</p>
+    </section>
+
+    <div class="tool">
+      <form id="form" autocomplete="off">
+        <h2>What you run now</h2>
+        <div class="pair">
+          <label class="narrow">Chips <input name="count" type="number" min="1" step="1" required></label>
+          <label>Model <select name="model"></select></label>
+        </div>
+        <label>Average load <output name="averageOut"></output>
+          <input name="average" type="range" min="1" max="100" step="1"></label>
+        <label>Busiest load <output name="peakOut"></output>
+          <input name="peak" type="range" min="1" max="100" step="1"></label>
+        <p class="hint">Average load sets the energy used. Busiest load sets how many chips you need.</p>
+        <div class="pair">
+          <label>Memory the job needs (GB) <input name="memoryGb" type="number" min="0" step="any" required></label>
+          <label>Hours <input name="hours" type="number" min="0" step="any" required></label>
+        </div>
+        <label>Electricity grid <select name="region"></select></label>
+        <label>Compare chips by <select name="benchmark"></select></label>
+        <details>
+          <summary>Assumptions</summary>
+          <div id="assumptions"></div>
+        </details>
+
+        <div id="drop" class="drop">
+          <strong>Have real data? Drop a CSV here</strong>
+          <span>or <label class="link">choose a file<input id="file" type="file" accept=".csv,text/csv" multiple></label></span>
+          <span class="hint">nvidia-smi, CodeCarbon, Green Algorithms, or <a href="#own">your own chips and grids</a>. Files stay in your browser.</span>
+        </div>
+        <div id="messages" role="status"></div>
+      </form>
+
+      <section id="result" aria-live="polite" aria-busy="true"><p>Loading data…</p></section>
+    </div>
+
+    <section id="own">
+      <h2>Use your own data</h2>
+      <div class="columns">
+        <div>
+          <h3>Measure what you run</h3>
+          <p>Run this on an NVIDIA machine during normal use, for as long as is typical. Stop it with Ctrl+C, then drop <code>usage.csv</code> above. It identifies the chips and works out the load from real power draw.</p>
+          <pre id="smi"></pre>
+          <button type="button" id="copy">Copy command</button>
+          <p>On other hardware, <a href="https://codecarbon.io">CodeCarbon</a>'s <code>emissions.csv</code> works too.</p>
+        </div>
+        <div>
+          <h3>Bring your own chips or grid</h3>
+          <p>Fill in a template and drop it above. Rows are checked first, and any problem is reported by row and column. A row with the same name replaces the built-in one.</p>
+          <div id="contracts"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="data">
+      <h2>Where the numbers come from</h2>
+      <p>Everything the tool uses is below, and in two CSV files: <a href="data/chips.csv" download>chips.csv</a> and <a href="data/grids.csv" download>grids.csv</a>.</p>
+      <div id="tables"></div>
+      <h3>What it can't tell you</h3>
+      <ul>
+        <li><strong>Whether your software runs on another chip.</strong> Moving between vendors can take real engineering work.</li>
+        <li><strong>Your exact throughput.</strong> MLPerf results come from tuned systems, and spec sheets give a ceiling. Your own load test beats both.</li>
+        <li><strong>The whole server.</strong> CPUs, fans and networking aren't counted, which slightly favours setups with many small chips.</li>
+        <li><strong>The full cost of making a chip.</strong> Only the H100 SXM5 and B200 have a published figure, so manufacturing is shown but not ranked.</li>
+        <li><strong>The effect of extra demand.</strong> Grid figures are yearly averages. The power station that meets extra demand is often dirtier.</li>
+      </ul>
+      <h3>Built on Green Algorithms</h3>
+      <p>The energy model, default data-centre overhead and everyday comparisons come from <a href="https://www.green-algorithms.org">Green Algorithms</a> (Lannelongue, Grealey and Inouye, 2021, <a href="https://doi.org/10.1002/advs.202100707">Advanced Science 8(12)</a>), used under CC BY 4.0. This tool adds idle power and the search for a smaller setup. It isn't affiliated with or endorsed by the Green Algorithms team.</p>
+      <p>MLPerf is a trademark of MLCommons. Per-chip scores here are published system results divided by the number of accelerators. They are derived figures, not official MLPerf results.</p>
+    </section>
+  </main>
+  <footer>Open source under Apache 2.0. Estimates for learning and planning, not procurement advice.</footer>
+  <noscript>This tool runs in your browser and needs JavaScript.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

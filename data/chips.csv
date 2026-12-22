@@ -1,0 +1,31 @@
+model,benchmark,perf,max_w,idle_w,memory_gb,embodied_kg,source
+MI355X,Llama 2 70B tokens/s (MLPerf Server),13068,1400,,288,,"MLPerf Inference v6.1 MiTAC, ÷ 8 accelerators https://github.com/mlcommons/inference_results_v6.1"
+B200,Llama 2 70B tokens/s (MLPerf Server),12800,1000,,180,284,"MLPerf Inference v6.1 CoreWeave, ÷ 8 accelerators https://github.com/mlcommons/inference_results_v6.1"
+H200 SXM,Llama 2 70B tokens/s (MLPerf Server),4254,700,,141,,"MLPerf Inference v5.1 result 5.1-0075, Nebius, ÷ 8 accelerators https://github.com/mlcommons/inference_results_v5.1"
+MI325X,Llama 2 70B tokens/s (MLPerf Server),3986,1000,,256,,"MLPerf Inference v6.0 result 6.0-0070, MangoBoost, ÷ 8 accelerators https://github.com/mlcommons/inference_results_v6.0"
+H100 SXM5,Llama 2 70B tokens/s (MLPerf Server),3821,700,121.7,80,164,"MLPerf Inference v5.1 result 5.1-0016, Cisco, ÷ 32 accelerators https://github.com/mlcommons/inference_results_v5.1"
+MI300X,Llama 2 70B tokens/s (MLPerf Server),3183,750,,192,,"MLPerf Inference v6.0 result 6.0-0069, MangoBoost, ÷ 8 accelerators https://github.com/mlcommons/inference_results_v6.0"
+H100 PCIe,Llama 2 70B tokens/s (MLPerf Server),1222,350,,80,,"MLPerf Inference v5.0 result 5.0-0064, Quanta_Cloud_Technology, ÷ 4 accelerators https://github.com/mlcommons/inference_results_v5.0"
+L40S,Llama 2 70B tokens/s (MLPerf Server),400,350,102.1,48,,"MLPerf Inference v5.0 result 5.0-0018, Dell, ÷ 8 accelerators https://github.com/mlcommons/inference_results_v5.0"
+MI355X,Llama 3.1 8B tokens/s (MLPerf Server),18890,1400,,288,,"MLPerf Inference v6.1 MiTAC, ÷ 8 accelerators https://github.com/mlcommons/inference_results_v6.1"
+B200,Llama 3.1 8B tokens/s (MLPerf Server),16409,1000,,180,284,"MLPerf Inference v6.0 result 6.0-0048, HPE, ÷ 8 accelerators https://github.com/mlcommons/inference_results_v6.0"
+H200 SXM,Llama 3.1 8B tokens/s (MLPerf Server),8114,700,,141,,"MLPerf Inference v5.1 result 5.1-0049, HPE, ÷ 8 accelerators https://github.com/mlcommons/inference_results_v5.1"
+H100 SXM5,Llama 3.1 8B tokens/s (MLPerf Server),5104,700,121.7,80,164,"MLPerf Inference v5.1 result 5.1-0083, RedHat, ÷ 1 accelerators https://github.com/mlcommons/inference_results_v5.1"
+L40S,Llama 3.1 8B tokens/s (MLPerf Server),1207,350,102.1,48,,"MLPerf Inference v5.1 result 5.1-0082, RedHat, ÷ 1 accelerators https://github.com/mlcommons/inference_results_v5.1"
+H100 SXM5,Peak BF16 TFLOPS (spec sheet),989,700,121.7,80,164,"NVIDIA https://www.nvidia.com/en-us/data-center/h100/; idle: measured with a model loaded, arXiv 2605.23918; making: NVIDIA HGX H100 footprint, 1312 kg ÷ 8"
+H100 PCIe,Peak BF16 TFLOPS (spec sheet),756,350,,80,,NVIDIA product brief PB-11133 https://www.nvidia.com/content/dam/en-zz/Solutions/gtcs22/data-center/h100/PB-11133-001_v01.pdf; TFLOPS: Epoch AI hardware data
+H200 SXM,Peak BF16 TFLOPS (spec sheet),989,700,,141,,NVIDIA https://www.nvidia.com/en-us/data-center/h200/
+B200,Peak BF16 TFLOPS (spec sheet),2250,1000,,180,284,"NVIDIA HGX B200 footprint, 2274 kg ÷ 8, and its spec table https://images.nvidia.com/aem-dam/Solutions/documents/HGX-B200-PCF-Summary.pdf"
+A100 SXM4,Peak BF16 TFLOPS (spec sheet),312,400,,80,,NVIDIA https://www.nvidia.com/en-us/data-center/a100/
+A100 PCIe,Peak BF16 TFLOPS (spec sheet),312,300,80,80,,"NVIDIA https://www.nvidia.com/en-us/data-center/a100/; idle: measured with a model loaded, arXiv 2605.23918"
+L40S,Peak BF16 TFLOPS (spec sheet),362,350,102.1,48,,"NVIDIA https://www.nvidia.com/en-us/data-center/l40s/; idle: measured with a model loaded, arXiv 2605.23918"
+L40,Peak BF16 TFLOPS (spec sheet),181,300,,48,,NVIDIA https://www.nvidia.com/en-us/data-center/l40/; TFLOPS: Epoch AI hardware data
+L4,Peak BF16 TFLOPS (spec sheet),121,72,,24,,NVIDIA https://www.nvidia.com/en-us/data-center/l4/
+MI355X,Peak BF16 TFLOPS (spec sheet),2500,1400,,288,,AMD https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html
+MI325X,Peak BF16 TFLOPS (spec sheet),1307,1000,,256,,AMD https://www.amd.com/en/products/accelerators/instinct/mi300/mi325x.html
+MI300X,Peak BF16 TFLOPS (spec sheet),1307,750,,192,,AMD https://www.amd.com/en/products/accelerators/instinct/mi300/mi300x.html
+MI250X,Peak BF16 TFLOPS (spec sheet),383,560,,128,,AMD https://www.amd.com/en/products/accelerators/instinct/mi200/mi250x.html
+MI210,Peak BF16 TFLOPS (spec sheet),181,300,,64,,AMD MI210 brochure https://www.amd.com/content/dam/amd/en/documents/instinct-business-docs/product-briefs/instinct-mi210-brochure.pdf
+Gaudi 3,Peak BF16 TFLOPS (spec sheet),1835,900,,128,,Intel Gaudi 3 white paper https://www.aspsys.com/wp-content/uploads/2024/04/gaudi-3-ai-accelerator-white-paper.pdf
+Gaudi 2,Peak BF16 TFLOPS (spec sheet),432,600,,96,,Intel Gaudi 3 white paper comparison table https://www.aspsys.com/wp-content/uploads/2024/04/gaudi-3-ai-accelerator-white-paper.pdf
+TPU v4,Peak BF16 TFLOPS (spec sheet),275,192,90,32,,Google: measured minimum and maximum power https://cloud.google.com/tpu/docs/v4
