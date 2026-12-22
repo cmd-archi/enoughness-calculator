@@ -72,7 +72,7 @@ test("device names from real tools are recognised, and look-alikes aren't", () =
 });
 
 test("nvidia-smi log: load comes from power, not utilization.gpu", () => {
-  const { kind, from, job } = readFile(text("fixtures/usage.csv"), chips, 0.2);
+  const { kind, from, job } = readFile(text("fixtures/nvidia-smi.csv"), chips, 0.2);
   assert.deepEqual([kind, from, job.model, job.count, job.memoryGb], ["job", "nvidia-smi", "H100 SXM5", 2, 140]);
   near(job.average, 0.375);   // loads of 0, 0.5, 0 and 1. The log's own utilisation column averages 50%.
   assert.equal(job.peak, 1);
